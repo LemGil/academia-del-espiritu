@@ -397,7 +397,15 @@ export default function App({ onLogout }) {
 
   async function handleDeleteCursoGlobal(id) {
     if (!window.confirm("¿Eliminar esta serie? Esta acción no se puede deshacer.")) return;
-    await supabase.from("cursos").delete().eq("id", id);
+    // Misma cascada que el borrado por nivel (progreso → pasos → temas →
+    // curso) y con el error a la vista: antes el delete directo fallaba
+    // en silencio por las FK y parecía que "no dejaba borrar".
+    const { deleteCurso } = await import("./services/cursosService");
+    const { error } = await deleteCurso(id);
+    if (error) {
+      setErrorCursoGlobal(`No se pudo eliminar la serie: ${error.message ?? "error desconocido"}`);
+      return;
+    }
     await fetchTodosCursos();
   }
 
